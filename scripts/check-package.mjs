@@ -38,7 +38,7 @@ for (const core of [process.env.SKULPT_CORE ?? 'skulpt.min.js']) {
   fast();
   installPytest(Sk);
   fast();
-  const result = await runTests(Sk, { files: { 'test_package.py': 'import pytest\ndef test_package():\n    with pytest.raises(ValueError):\n        int("bad")\n' } });
+  const result = await runTests(Sk, { files: { 'test_package.py': 'import pytest\ndef test_package():\n    assert [1, 2] == [1, 2]\n    with pytest.raises(ValueError):\n        int("bad")\n' } });
   assert.equal(result.exitCode, 0);
   fast();
   Sk.configure({ __future__: Sk.python2 });

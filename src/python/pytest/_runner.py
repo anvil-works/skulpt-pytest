@@ -5,8 +5,9 @@ import sys
 import time
 import traceback
 import types
-from _skulpt_pytest import collect_only, emit, files, keyword_expression, targets
+from _skulpt_pytest import collect_only, compile_test, emit, files, keyword_expression, targets
 from . import Failed, Skipped, XFailed, _Fixture
+from . import _assertion
 from ._fixtures import FixtureSession, _arguments, _definitions
 from ._capture import capture_phase
 from ._marks import _marks, _parameter_rows
@@ -441,8 +442,10 @@ def run(args):
             sys.modules[name] = module
             source = sources[path]
             linecache.cache[path] = (len(source), None, source.splitlines(True), path)
+            # Matches HELPER_GLOBAL in src/assert-rewrite.ts (illegal Python identifier).
+            module.__dict__['py$ar'] = _assertion
             try:
-                exec(compile(source, path, 'exec'), module.__dict__)
+                exec(compile_test(source, path), module.__dict__)
             except BaseException as error:
                 # A later sibling must not use a half-loaded conftest/module.
                 load_errors[path] = error

@@ -41,6 +41,13 @@ var $builtinmodule = function () {
             $flags: { OneArg: true },
             $textsig: "($module, event, /)",
         },
+        compile_test: {
+            $meth(source, filename) {
+                return Sk.pytest.compileTest(source, filename);
+            },
+            $flags: { MinArgs: 2, MaxArgs: 2 },
+            $textsig: "($module, source, filename, /)",
+        },
     });
     return mod;
 };

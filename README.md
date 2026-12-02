@@ -53,7 +53,12 @@ targets, event callback and active state for the native bridge.
 
 ## Supported API
 
-- Function tests and plain assertions with source and native tracebacks.
+- Function tests and rewritten assertions in manifest test modules (`test_*.py`,
+  `*_test.py`) and `conftest.py` (comparisons, `and`/`or`/`not`, chained
+  comparisons, `where` lines for compound expressions, list/tuple/dict/set/string
+  diffs, and lazy explicit messages) with original source lines and native
+  tracebacks. Imported app/helper modules are not rewritten and
+  `pytest.register_assert_rewrite` is unsupported.
 - `pytest.mark.parametrize`: names, rows, stacked combinations, IDs, `pytest.param`
   and indirect arguments. Empty parameter sets skip; malformed rows are errors.
 - Function, module and session fixtures, conftest overrides, `autouse`, names,
@@ -96,7 +101,7 @@ Class/package/dynamic fixture scopes, parametrized module/session fixtures,
 parametrisation `scope=`, keyword-only/positional-only fixture arguments, test
 classes, generator tests, string mark conditions and CLI flags are unsupported.
 There are no filesystem/environment fixtures, plugin hooks, collection output capture,
-NumPy/Decimal/nested `approx`, hidden parameter IDs or assertion-value rewriting.
+NumPy/Decimal/nested `approx` or hidden parameter IDs.
 The chosen Skulpt formatter does not render exception groups or exception notes.
 
 [Writing tests](docs/writing-tests.md) gives agents a copyable example and the

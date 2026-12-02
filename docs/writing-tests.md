@@ -1,7 +1,11 @@
 # Writing browser Python tests
 
-Use ordinary pytest function tests. The host supplies the sources under
-`tests/client_tests/` and the app's Python modules; tests run inside Skulpt.
+Use ordinary pytest function tests and plain `assert` statements. Failed
+assertions in test modules and `conftest.py` are rewritten to show evaluated
+operand values and diffs (for lists, tuples, dicts, sets and multiline strings)
+while keeping the original source line in tracebacks. The host supplies the
+sources under `tests/client_tests/` and the app's Python modules; tests run
+inside Skulpt.
 
 ```python
 import pytest

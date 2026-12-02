@@ -6,6 +6,8 @@ import fixtures from "./python/pytest/_fixtures.py?raw";
 import monkeypatch from "./python/pytest/_monkeypatch.py?raw";
 import approx from "./python/pytest/_approx.py?raw";
 import capture from "./python/pytest/_capture.py?raw";
+import assertion from "./python/pytest/_assertion.py?raw";
+import { compileRewritten } from "./assert-rewrite";
 
 export type Outcome = "passed" | "failed" | "error" | "skipped" | "xfailed" | "xpassed";
 export interface TestError { phase: "setup" | "call" | "teardown"; type: string; message: string; traceback: string }
@@ -37,7 +39,11 @@ export interface RunOptions {
   onEvent?: (event: TestEvent) => void;
 }
 
-interface HostState extends RunOptions { active: boolean; emit: (event: TestEvent) => void }
+interface HostState extends RunOptions {
+  active: boolean;
+  emit: (event: TestEvent) => void;
+  compileTest: (source: unknown, filename: unknown) => unknown;
+}
 interface PythonModule { $d: { main: unknown } }
 /** The embedding surface used by this package; the host owns configuration and imports. */
 export interface SkulptRuntime {
@@ -60,6 +66,7 @@ export function installPytest(Sk: SkulptRuntime): void {
     "src/lib/pytest/_monkeypatch.py": monkeypatch,
     "src/lib/pytest/_approx.py": approx,
     "src/lib/pytest/_capture.py": capture,
+    "src/lib/pytest/_assertion.py": assertion,
     "src/lib/_skulpt_pytest.js": native,
   });
 }
@@ -73,6 +80,7 @@ export async function runTests(Sk: SkulptRuntime, options: RunOptions) {
     ...options,
     active: true,
     emit(event) { events.push(event); state.onEvent?.(event); },
+    compileTest(source, filename) { return compileRewritten(Sk, source, filename); },
   };
   Sk.pytest = state;
   try {
