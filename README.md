@@ -45,8 +45,8 @@ manifest. A run with no selected test cases still exits 5, including when every
 module skips during collection.
 Events are `discovered_tests`, `test_updates` and `test_run_update`, with separate
 setup/call/teardown errors. Each finished test includes nonempty `stdout`/`stderr`
-captured across setup, call and teardown. Python output during collection and
-`capsys.disabled()` still uses the host streams. Exit codes: 0
+captured across setup, call and teardown. Pytest's terminal report, Python output
+during collection and `capsys.disabled()` all write to the host streams. Exit codes: 0
 (passed), 1 (test/setup/teardown failure), 2 (collection error), 4 (unknown target)
 and 5 (no tests). One run can be active per runtime. `Sk.pytest` holds its source,
 targets, event callback and active state for the native bridge.

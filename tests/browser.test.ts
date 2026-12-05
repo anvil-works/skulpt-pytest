@@ -22,7 +22,11 @@ test("runs the built-in pytest module and upstream cases in a real browser", asy
       .find(test => test.result.outcome === "failed")!;
     expect(failed.result.stdout).toBe("browser fixture cleaned up\n");
     expect(failed.result.errors![0].traceback).toContain("assert resource == 42");
-    expect(await page.locator("#output").textContent()).toBe("uncaptured browser output\n");
+    const outputText = await page.locator("#output").textContent();
+    expect(outputText).toContain("uncaptured browser output\n");
+    expect(outputText).toContain("test session starts");
+    expect(outputText).toContain("FAILURES");
+    expect(outputText).toContain("1 failed, 12 passed, 1 skipped, 1 xfailed");
   } finally {
     await browser.close();
     await server.server.close();
