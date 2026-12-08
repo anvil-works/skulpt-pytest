@@ -12,6 +12,7 @@ from ._fixtures import FixtureSession, _arguments, _definitions
 from ._capture import capture_phase
 from ._marks import _marks, _parameter_rows
 from ._terminal import TerminalReporter
+from ._traceback import format_traceback
 
 
 class _Case:
@@ -155,8 +156,9 @@ def _error(error, phase):
     while tb is not None and tb.tb_frame.f_code.co_filename.startswith('src/lib/pytest/'):
         tb = tb.tb_next
     summary = traceback.TracebackException(type(error), error, tb)
+    exc_only = list(summary.format_exception_only())
     return {'phase': phase, 'type': type(error).__name__, 'message': str(summary),
-            'traceback': ''.join(summary.format())}
+            'traceback': format_traceback(error, tb, exc_only_lines=exc_only)}
 
 
 def _condition(marker):

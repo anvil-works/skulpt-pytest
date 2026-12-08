@@ -388,9 +388,10 @@ def test_bad_str_subclass_never_replaces_assertion_error():
 
     const explicitErr = results["test_meta.py::test_explicit_message_and_line_number"].errors?.[0];
     expect(explicitErr?.message).toContain("values must match\nassert 10 == 20");
-    expect(explicitErr?.traceback).toContain('File "test_meta.py", line 36, in test_explicit_message_and_line_number');
-    expect(explicitErr?.traceback.match(/line 36, in test_explicit_message_and_line_number/g)?.length).toBe(1);
-    expect(explicitErr?.traceback).toContain('if True: assert a == b, "values must match"');
+    expect(explicitErr?.traceback).toContain("def test_explicit_message_and_line_number():");
+    expect(explicitErr?.traceback).toContain("test_meta.py:36: AssertionError");
+    expect(explicitErr?.traceback.match(/test_meta\.py:36:/g)?.length).toBe(1);
+    expect(explicitErr?.traceback).toContain('>       if True: assert a == b, "values must match"');
     expect(explicitErr?.traceback).not.toContain("_assertion.py");
 
     expect(results["test_meta.py::test_explicit_none_message"].errors?.[0].message).toContain("None\nassert False");
@@ -398,7 +399,8 @@ def test_bad_str_subclass_never_replaces_assertion_error():
     const fixtureErr = results["test_meta.py::test_fixture_assert"].errors?.[0];
     expect(fixtureErr?.phase).toBe("setup");
     expect(fixtureErr?.message).toContain("assert 1 == 2");
-    expect(fixtureErr?.traceback).toContain('File "conftest.py", line 7, in failing_fixture');
+    expect(fixtureErr?.traceback).toContain("def failing_fixture():");
+    expect(fixtureErr?.traceback).toContain("conftest.py:7: AssertionError");
   });
 
   test("supports Skulpt suspensions, restores parser hooks after syntax errors, and uses realm arrays", async () => {
