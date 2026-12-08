@@ -156,7 +156,7 @@ def test_str_called_once():
 def test_assertion_notes():
     err = AssertionError("details")
     if hasattr(err, "add_note"):
-        err.add_note("extra context note")
+        err.add_note("extra " + "context note")
     raise err
 `,
     },
