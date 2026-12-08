@@ -28,7 +28,11 @@ def test_fail(resource):
     { outcome: "passed", stdout: "setup\npass\nteardown\n", stderr: "setup err\nteardown err\n" },
     { outcome: "failed", stdout: "setup\nteardown\n", stderr: "setup err\nfailure detail\nteardown err\n" },
   ]);
-  expect(output).toEqual([]);
+  const terminal = output.join("");
+  expect(terminal).not.toContain("\npass\n");
+  expect(terminal).toContain("Captured stdout");
+  expect(terminal).toContain("Captured stderr");
+  expect(terminal).toContain("failure detail\n");
 });
 
 test("capsys drains only its own output and disabled bypasses both capture layers", async () => {
@@ -48,7 +52,11 @@ def test_layers(before, capsys):
 ` } });
   expect(result.exitCode).toBe(0);
   expect(finished(result.events)[0].result).toMatchObject({ stdout: "before capsys\nremaining\n", stderr: "remaining err\n" });
-  expect(output.join("")).toBe("host only\n");
+  const terminal = output.join("");
+  expect(terminal).toContain("host only\n");
+  expect(terminal).not.toContain("before capsys");
+  expect(terminal).not.toContain("consumed");
+  expect(terminal).not.toContain("remaining");
 });
 
 test("captures setup errors and broad fixture cleanup on the last selected test", async () => {
@@ -93,5 +101,8 @@ def test_second(logger): logger.warning('second')
 ` } });
   expect(result.exitCode).toBe(0);
   expect(finished(result.events).map(test => test.result.stderr)).toEqual(["first\n", "second\nteardown\n"]);
-  expect(output).toEqual([]);
+  const terminal = output.join("");
+  expect(terminal).not.toContain("first\n");
+  expect(terminal).not.toContain("second\n");
+  expect(terminal).not.toContain("teardown\n");
 });

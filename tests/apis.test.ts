@@ -19,7 +19,12 @@ test("upstream capsys suites cover both streams, reset, fixture teardown and nes
   expect(finished(result.events).find(test => test.test_id === "test_teardown.py::test_a")!.result)
     .toMatchObject({ stdout: "setup out\ncall out\n", stderr: "setup err\ncall err\n" });
   expect(finished(result.events).find(test => test.test_id.endsWith("::test_normal"))!.result.stdout).toBe("test_normal executed\n");
-  expect(output.join("")).toBe("while capture is disabled\nwhile capture is disabled 1\nwhile capture is disabled 2\nwhile capture is disabled 1 after\n");
+  const terminal = output.join("");
+  expect(terminal).toContain("while capture is disabled\n");
+  expect(terminal).toContain("while capture is disabled 1\nwhile capture is disabled 2\nwhile capture is disabled 1 after\n");
+  expect(terminal).not.toContain("setup out");
+  expect(terminal).not.toContain("call out");
+  expect(terminal).not.toContain("test_normal executed");
 });
 
 for (const [name, reason] of [["module_skip", "skip_module_level"], ["import_skip", "foobarbaz"], ["import_skip_reason", "just because"]]) {
@@ -76,7 +81,9 @@ def test_failure(capsys):
     sys.stderr = HostStream()
     assert False, 'exercise cleanup after failure'
 def test_restored():
-    assert out.text == 'visible\\n'
+    assert 'visible\\n' in out.text
+    assert 'consumed' not in out.text
+    assert 'unread out' not in out.text
     assert err.text == ''
     print('next test')
 ` } });

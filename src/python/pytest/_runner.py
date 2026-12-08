@@ -11,6 +11,7 @@ from . import _assertion
 from ._fixtures import FixtureSession, _arguments, _definitions
 from ._capture import capture_phase
 from ._marks import _marks, _parameter_rows
+from ._terminal import TerminalReporter
 
 
 class _Case:
@@ -425,6 +426,9 @@ def run(args):
     original_lines = {path: linecache.cache.get(path) for path in sources}
     counts = dict.fromkeys(('passed', 'failed', 'error', 'skipped', 'xfailed', 'xpassed'), 0)
     session = FixtureSession()
+    # Capture the host stdout before per-test capture swaps sys.stdout.
+    reporter = TerminalReporter(sys.stdout)
+    reporter.session_start()
     emit({'type': 'test_run_update', 'status': 'collecting_tests'})
 
     def load(path):
@@ -496,18 +500,22 @@ def run(args):
         complete = {'type': 'test_run_update', 'status': 'complete'}
         if not collect_only_mode:
             complete['counts'] = counts
-        if collection_skips:
-            complete['collection_skips'] = list(collection_skips.values())
+        collection_skip_list = list(collection_skips.values())
+        if collection_skip_list:
+            complete['collection_skips'] = collection_skip_list
         matcher = None
         if keyword_expr:
             try:
                 matcher = _compile_keyword_expression(keyword_expr)
             except _ExpressionParseError as error:
+                message = "Wrong expression passed to '-k': %s: %s" % (keyword_expr, error)
+                reporter.usage_error(message)
                 emit(dict(complete, exit_code='USAGE_ERROR',
-                          error={'type': 'UsageError',
-                                 'message': "Wrong expression passed to '-k': %s: %s" % (keyword_expr, error)}))
+                          error={'type': 'UsageError', 'message': message}))
                 return 4
         if collection_errors:
+            reporter.collection_finish(len(tests), errors=len(collection_errors), skips=len(collection_skip_list))
+            reporter.summary(counts, collection_errors=collection_errors, collection_skips=collection_skip_list)
             emit(dict(complete, exit_code='INTERRUPTED', collection_errors=collection_errors))
             return 2
         for target in selection:
@@ -515,24 +523,33 @@ def run(args):
                 path.startswith(target.rstrip('/') + '/') for path in sources)
             known_path = known_path or any(target.startswith(path + '::') for path in skipped_files)
             if not any(_selected(case, [target]) for case in tests) and not known_path:
+                message = 'test target not found: ' + target
+                reporter.usage_error(message)
                 emit(dict(complete, exit_code='USAGE_ERROR',
-                          error={'type': 'UsageError', 'message': 'test target not found: ' + target}))
+                          error={'type': 'UsageError', 'message': message}))
                 return 4
         selected = [case for case in tests if _selected(case, selection)]
         if matcher is not None:
             selected = [case for case in selected if matcher(_case_keywords(case))]
+        deselected = len(tests) - len(selected)
+        reporter.collection_finish(len(tests), deselected=deselected, selected=len(selected),
+                                   skips=len(collection_skip_list))
         if collect_only_mode:
+            reporter.collect_only(selected, deselected=deselected, skips=len(collection_skip_list))
             code, exit_code = (0, 'OK') if selected else (5, 'NO_TESTS_COLLECTED')
             emit(dict(complete, exit_code=exit_code))
             return code
         if selected:
             emit({'type': 'test_run_update', 'status': 'running_tests'})
         for index, case in enumerate(selected):
+            reporter.start_test(case)
             emit({'type': 'test_updates', 'tests': [{'test_id': case.test_id, 'result': {'status': 'running'}}]})
             close_module = index + 1 == len(selected) or selected[index + 1].path != case.path
             result = _run_test(case, session, close_module, index + 1 == len(selected))
             counts[result['outcome']] += 1
+            reporter.finish_test(case, result, index + 1, len(selected), close_module)
             emit({'type': 'test_updates', 'tests': [{'test_id': case.test_id, 'result': result}]})
+        reporter.summary(counts, collection_skips=collection_skip_list, deselected=deselected)
         code = 5 if not selected else (1 if counts['failed'] or counts['error'] else 0)
         emit(dict(complete, exit_code={0: 'OK', 1: 'TESTS_FAILED', 5: 'NO_TESTS_COLLECTED'}[code]))
         return code

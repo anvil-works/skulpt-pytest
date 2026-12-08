@@ -43,7 +43,10 @@ test("preserves pytest's yield setup/teardown behavior after passing and failing
   expect(result.exitCode).toBe(1);
   expect(finished(result.events).map(test => test.result.outcome)).toEqual(["passed", "failed"]);
   expect(finished(result.events).map(test => test.result.stdout)).toEqual(["setup\ntest1 1\nteardown\n", "setup\ntest2 1\nteardown\n"]);
-  expect(output).toEqual([]);
+  const terminal = output.join("");
+  expect(terminal).not.toContain("test1 1");
+  expect(terminal).toContain("Captured stdout");
+  expect(terminal).toContain("test2 1");
   const error = finished(result.events)[1].result.errors![0];
   expect(error.phase).toBe("call");
   expect(error.traceback).toContain("assert 0");
@@ -100,7 +103,10 @@ def test_skip(base):
   } });
   expect(finished(result.events).map(test => test.result.outcome)).toEqual(["error", "error", "skipped"]);
   expect(finished(result.events).map(test => test.result.stdout)).toEqual(["base setup\nouter cleanup\nbase cleanup\n", "base setup\nbase cleanup\n", "base setup\nbase cleanup\n"]);
-  expect(output).toEqual([]);
+  const terminal = output.join("");
+  expect(terminal).toContain("ERRORS");
+  expect(terminal).toContain("outer cleanup");
+  expect(terminal).toContain("SKIPPED tests/client_tests/test_suite.py::test_skip - not available");
 });
 
 test("waits for host suspensions and rejects concurrent runs without losing teardown", async () => {
@@ -129,7 +135,8 @@ def test_pause(resource):
   const result = await pending;
   expect(result.exitCode).toBe(1);
   expect(finished(result.events)[0].result.stdout).toBe("cleaned\n");
-  expect(output).toEqual([]);
+  expect(output.join("")).toContain("Captured stdout");
+  expect(output.join("")).toContain("cleaned\n");
   expect(finished(result.events)[0].result.errors![0].traceback).toContain("assert resource == 42");
 });
 

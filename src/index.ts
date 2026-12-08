@@ -7,6 +7,7 @@ import monkeypatch from "./python/pytest/_monkeypatch.py?raw";
 import approx from "./python/pytest/_approx.py?raw";
 import capture from "./python/pytest/_capture.py?raw";
 import assertion from "./python/pytest/_assertion.py?raw";
+import terminal from "./python/pytest/_terminal.py?raw";
 import { compileRewritten } from "./assert-rewrite";
 
 export type Outcome = "passed" | "failed" | "error" | "skipped" | "xfailed" | "xpassed";
@@ -67,6 +68,7 @@ export function installPytest(Sk: SkulptRuntime): void {
     "src/lib/pytest/_approx.py": approx,
     "src/lib/pytest/_capture.py": capture,
     "src/lib/pytest/_assertion.py": assertion,
+    "src/lib/pytest/_terminal.py": terminal,
     "src/lib/_skulpt_pytest.js": native,
   });
 }

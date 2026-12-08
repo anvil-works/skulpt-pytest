@@ -97,7 +97,9 @@ def test_lifetime(resource, request):
   expect(result.exitCode).toBe(1);
   expect(finished(result.events)[0].result.errors![0]).toMatchObject({ phase: "teardown", message: "cleanup failed" });
   expect(finished(result.events)[0].result.stdout).toBe("yield cleanup\nlast cleanup\nsession closed\n");
-  expect(output).toEqual([]);
+  const terminal = output.join("");
+  expect(terminal).toContain("ERROR at teardown of test_lifetime.py::test_lifetime");
+  expect(terminal).toContain("yield cleanup\nlast cleanup\nsession closed\n");
 });
 
 test("not-run marks avoid fixture setup and empty parameters skip without executing the body", async () => {
@@ -156,7 +158,7 @@ def test_b(dependency):
   } });
   expect(result.exitCode).toBe(0);
   expect(finished(result.events).map(test => test.result.stdout ?? "").join("")).toBe("root\n");
-  expect(output).toEqual([]);
+  expect(output.join("")).not.toContain("root");
 });
 
 test("dynamic dependants are unavailable after their cleanup but before dependency cleanup", async () => {
