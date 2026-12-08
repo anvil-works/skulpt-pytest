@@ -76,8 +76,8 @@ def test_xpass():
   expect(text).toContain("fail stdout");
   expect(text).toContain("fail stderr");
   expect(text).not.toContain("passing secret");
-  // Captured output for a test with both call and teardown errors is printed once.
-  expect(text.match(/call print/g)).toHaveLength(1);
+  // Captured output for a test with both call and teardown errors is printed once (the source line also appears in the traceback).
+  expect(text.match(/^call print$/gm)).toHaveLength(1);
   expect(text).toContain("=========================== short test summary info ============================");
   expect(text).toContain("FAILED test_suite.py::test_fail - assert 1 == 2");
   expect(text).toContain("ERROR test_suite.py::test_setup_err - fixture boom");
