@@ -1,6 +1,6 @@
 {
   "name": "@anvil-works/skulpt-pytest",
-  "version": "0.0.1-dev.0",
+  "version": "0.0.1-canary.3",
   "description": "A pytest-compatible test runner for browser Python in Skulpt",
   "type": "module",
   "license": "MIT",

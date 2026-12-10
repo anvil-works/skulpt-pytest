@@ -1,0 +1,178 @@
+name: Publish to npm
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: npm-publish-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build, test, and pack
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      NODE_OPTIONS: --openssl-legacy-provider
+      SKULPT_DIST: ${{ github.workspace }}/.scratch/skulpt/dist
+    outputs:
+      package_name: ${{ steps.meta.outputs.package_name }}
+      version: ${{ steps.meta.outputs.version }}
+      dist_tag: ${{ steps.meta.outputs.dist_tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Validate tag, version, and branch policy
+        id: meta
+        env:
+          TAG_NAME: ${{ github.ref_name }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          tag_version="${TAG_NAME#v}"
+          pkg_name=$(node -p "require('./package.json').name")
+          pkg_version=$(node -p "require('./package.json').version")
+
+          if [[ "$tag_version" != "$pkg_version" ]]; then
+            echo "Tag $TAG_NAME ($tag_version) does not match package.json version ($pkg_version)." >&2
+            exit 1
+          fi
+
+          py_version=$(node -e '
+            const fs = require("node:fs");
+            const src = fs.readFileSync("src/python/pytest/__init__.py", "utf8");
+            const m = src.match(/^__version__\s*=\s*["\x27]([^"\x27]+)["\x27]/m);
+            if (!m) process.exit(1);
+            console.log(m[1]);
+          ')
+          if [[ "$py_version" != "$pkg_version" ]]; then
+            echo "src/python/pytest/__init__.py __version__ ($py_version) does not match package.json ($pkg_version)." >&2
+            exit 1
+          fi
+
+          if [[ "$pkg_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            dist_tag="latest"
+          elif [[ "$pkg_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+-canary\.(0|[1-9][0-9]*)$ ]]; then
+            dist_tag="canary"
+          elif [[ "$pkg_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+-dev\.(0|[1-9][0-9]*)$ ]]; then
+            dist_tag="dev"
+          else
+            echo "Unsupported release version format: $pkg_version" >&2
+            exit 1
+          fi
+
+          if [[ "$dist_tag" == "latest" ]]; then
+            status=$(gh api "repos/${GITHUB_REPOSITORY}/compare/${GITHUB_SHA}...main" --jq '.status')
+            if [[ "$status" != "identical" && "$status" != "ahead" ]]; then
+              echo "Stable (latest) releases must be tagged from main (compare status: $status)." >&2
+              exit 1
+            fi
+          fi
+
+          {
+            echo "package_name=$pkg_name"
+            echo "version=$pkg_version"
+            echo "dist_tag=$dist_tag"
+          } >> "$GITHUB_OUTPUT"
+
+      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
+
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        with:
+          node-version: "22"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: anvil-works/skulpt
+          ref: 2f6f0b3b93c8d7e0ec70ed8fe352c5b53dd498c7
+          path: .scratch/skulpt
+          persist-credentials: false
+
+      - name: Build Skulpt dev bundle
+        working-directory: .scratch/skulpt
+        run: npm ci && npm run devbuild
+
+      - name: Install Playwright browser
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Check, build, and test package
+        run: |
+          pnpm check
+          pnpm build
+          SKULPT_CORE=skulpt.js pnpm test:package
+
+      - name: Build Skulpt release bundle
+        working-directory: .scratch/skulpt
+        run: npm run build
+
+      - name: Run full test suite
+        run: |
+          pnpm build:demo
+          pnpm test:package
+          pnpm test
+
+      - name: Pack tarball
+        run: pnpm pack --pack-destination "$RUNNER_TEMP/pkg"
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: npm-package
+          path: ${{ runner.temp }}/pkg/*.tgz
+          if-no-files-found: error
+
+  publish:
+    name: Publish to npm
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        with:
+          node-version: "24"
+
+      - name: Ensure npm supports OIDC trusted publishing
+        run: |
+          set -euo pipefail
+          npm_ver=$(npm --version)
+          echo "Bundled npm version: $npm_ver"
+          node -e '
+            const [maj, min, pat] = process.argv[1].split(".").map(Number);
+            const ok = maj > 11 || (maj === 11 && (min > 5 || (min === 5 && pat >= 1)));
+            process.exit(ok ? 0 : 1);
+          ' "$npm_ver" || npm install -g npm@11
+
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: npm-package
+          path: ${{ runner.temp }}/pkg
+
+      - name: Publish tarball via OIDC
+        env:
+          PACKAGE_NAME: ${{ needs.build.outputs.package_name }}
+          VERSION: ${{ needs.build.outputs.version }}
+          DIST_TAG: ${{ needs.build.outputs.dist_tag }}
+        run: |
+          set -euo pipefail
+          if npm view "${PACKAGE_NAME}@${VERSION}" version --registry https://registry.npmjs.org >/dev/null 2>&1; then
+            echo "${PACKAGE_NAME}@${VERSION} is already published on npm." >&2
+            exit 1
+          fi
+          tarballs=("$RUNNER_TEMP"/pkg/*.tgz)
+          if [[ "${#tarballs[@]}" -ne 1 ]]; then
+            echo "Expected exactly 1 tarball, found ${#tarballs[@]}." >&2
+            exit 1
+          fi
+          npm publish "${tarballs[0]}" --access public --tag "$DIST_TAG" --registry https://registry.npmjs.org
