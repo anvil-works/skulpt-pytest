@@ -12,7 +12,7 @@ import tracebackFormat from "./python/pytest/_traceback.py?raw";
 import { compileRewritten } from "./assert-rewrite";
 
 export type Outcome = "passed" | "failed" | "error" | "skipped" | "xfailed" | "xpassed";
-export interface TestError { phase: "setup" | "call" | "teardown"; type: string; message: string; traceback: string }
+export interface TestError { phase: "setup" | "call" | "teardown"; type: string; message: string; traceback: string; subtest?: string }
 export interface TestResult {
   status: "running" | "finished";
   outcome?: Outcome;
