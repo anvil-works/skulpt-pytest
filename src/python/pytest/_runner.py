@@ -204,11 +204,19 @@ class _UnittestResult:
         self._errors.append(('call', unittest.SkipTest(reason)))
 
 
+def _overrides_unittest_hook(cls, name):
+    hook = getattr(cls, name, None)
+    if not callable(hook):
+        return False
+    base = getattr(unittest.TestCase, name, None)
+    return base is None or getattr(hook, '__func__', hook) is not getattr(base, '__func__', base)
+
+
 def _run_unittest(case, errors):
     cls, method_name = case.unittest_method
     if not hasattr(unittest.TestCase, 'run'):
         raise NotImplementedError('unittest methods require a Skulpt build with TestCase.run')
-    if any(callable(getattr(cls, name, None)) for name in ('setUpClass', 'tearDownClass')):
+    if any(_overrides_unittest_hook(cls, name) for name in ('setUpClass', 'tearDownClass')):
         raise NotImplementedError('unittest class setup and teardown are not supported yet')
     code = getattr(case.function, '__code__', None)
     if code is not None and code.co_flags & 0x20:  # CO_GENERATOR
@@ -218,7 +226,7 @@ def _run_unittest(case, errors):
 
 def _error(error, phase):
     tb = error.__traceback__
-    while tb is not None and tb.tb_frame.f_code.co_filename.startswith('src/lib/pytest/'):
+    while tb is not None and tb.tb_frame.f_code.co_filename.startswith(('src/lib/pytest/', 'src/lib/unittest/')):
         tb = tb.tb_next
     summary = traceback.TracebackException(type(error), error, tb)
     exc_only = list(summary.format_exception_only())

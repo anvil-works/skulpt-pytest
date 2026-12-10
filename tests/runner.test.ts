@@ -21,6 +21,7 @@ test("runs upstream unittest methods and reports the assertion traceback", async
     type: "AssertionError",
     traceback: expect.stringContaining("self.assertEqual('foo', 'bar')"),
   });
+  expect(finished(result.events)[0].result.errors?.[0].traceback).not.toContain("src/lib/unittest/");
 });
 
 test("reuses upstream unittest instance and lifecycle cases", async () => {
@@ -34,7 +35,7 @@ test("reuses upstream unittest instance and lifecycle cases", async () => {
   expect(result.exitCode).toBe(1);
   const results = finished(result.events).map(test => test.result);
   expect(results.map(result => result.outcome)).toEqual(["failed", "passed", "passed", "failed", "passed", "passed"]);
-  expect(results[0].errors?.map(error => error.message)).toEqual(["down2", "down1"]);
+  expect(results[0].errors?.map(error => error.message)).toEqual(["down2\nassert False", "down1\nassert 0"]);
   expect(results[3].errors?.[0].traceback).toContain("assert 0");
   expect(results[3].stdout).toBeUndefined();
 });

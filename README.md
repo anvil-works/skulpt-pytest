@@ -118,7 +118,7 @@ is required for local development.
 ## Development
 
 Use a Skulpt build with `unittest.TestCase.run` for `TestCase` discovery and
-execution. CI builds the [pinned Skulpt revision](https://github.com/anvil-works/skulpt/commit/e930f7c030f67d20992ec577d812ca7c5b486d94).
+execution. CI builds the [pinned Skulpt revision](https://github.com/anvil-works/skulpt/commit/d0fb68e134d217375d505ba53791f5efaa1d2d9a).
 
 ```sh
 pnpm install
