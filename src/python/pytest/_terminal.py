@@ -45,6 +45,11 @@ def _first_line(text):
     return ''
 
 
+def _error_label(test_id, error):
+    subtest = error.get('subtest')
+    return '%s %s' % (test_id, subtest) if subtest else test_id
+
+
 def _format_error(error):
     tb = _strip_trailing_newline(str(error.get('traceback') or ''))
     if tb.strip():
@@ -171,14 +176,14 @@ class TerminalReporter:
             has_call_error = any(err.get('phase') == 'call' for err in errors)
             for idx, err in enumerate(phase_errors):
                 capture = result if (idx == len(phase_errors) - 1 and not has_call_error) else None
-                error_blocks.append(('ERROR at %s of %s' % (err['phase'], test_id), _format_error(err), capture))
+                error_blocks.append(('ERROR at %s of %s' % (err['phase'], _error_label(test_id, err)), _format_error(err), capture))
 
         failure_blocks = []
         for test_id, result in self._results:
             call_errors = [err for err in (result.get('errors') or ()) if err.get('phase') == 'call']
             for idx, err in enumerate(call_errors):
                 capture = result if idx == len(call_errors) - 1 else None
-                failure_blocks.append((test_id, _format_error(err), capture))
+                failure_blocks.append((_error_label(test_id, err), _format_error(err), capture))
 
         if error_blocks:
             self._line()
@@ -208,8 +213,9 @@ class TerminalReporter:
             if outcome in ('failed', 'error') and errors:
                 for err in errors:
                     err_tag = 'FAILED' if err.get('phase') == 'call' else 'ERROR'
+                    label = _error_label(test_id, err)
                     detail = _first_line(err.get('message'))
-                    short_lines.append('%s %s - %s' % (err_tag, test_id, detail) if detail else '%s %s' % (err_tag, test_id))
+                    short_lines.append('%s %s - %s' % (err_tag, label, detail) if detail else '%s %s' % (err_tag, label))
             else:
                 detail = _first_line(result.get('reason'))
                 short_lines.append('%s %s - %s' % (tag, test_id, detail) if detail else '%s %s' % (tag, test_id))

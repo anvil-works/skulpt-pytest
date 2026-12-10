@@ -127,7 +127,7 @@ test("runs upstream unittest class and module hooks at fixture scope", async () 
 });
 
 test("keeps upstream subtest failures and the parent failure in the method result", async () => {
-  const { Sk } = runtime();
+  const { Sk, output } = runtime();
   const result = await runTests(Sk, { files: {
     "test_subtests.py": upstream("unittest_subtests"),
     "test_subtests_skip.py": upstream("unittest_subtest_skip"),
@@ -135,11 +135,16 @@ test("keeps upstream subtest failures and the parent failure in the method resul
   const [bar, foo, zaz, skippedSubtests] = finished(result.events).map(test => test.result);
   expect(result.exitCode).toBe(1);
   expect(bar.errors?.map(error => [error.subtest, error.message])).toEqual([
-    ["[bar subtest]", "bar subtest failure"], [undefined, "test_bar also failed"],
+    ["[bar subtest]", "bar subtest failure\nassert False"], [undefined, "test_bar also failed\nassert False"],
   ]);
-  expect(foo.errors?.[0]).toMatchObject({ subtest: "[foo subtest]", message: "foo subtest failure" });
+  expect(foo.errors?.[0]).toMatchObject({ subtest: "[foo subtest]", message: "foo subtest failure\nassert False" });
+  expect(bar.errors?.[0].traceback).not.toContain("src/lib/unittest/");
   expect(zaz.outcome).toBe("passed");
   expect(skippedSubtests.outcome).toBe("passed");
+  const terminal = output.join("");
+  expect(terminal).toContain("test_subtests.py::T::test_bar [bar subtest]");
+  expect(terminal).toContain("FAILED test_subtests.py::T::test_bar [bar subtest] - bar subtest failure");
+  expect(terminal).toContain("FAILED test_subtests.py::T::test_foo [foo subtest] - foo subtest failure");
 });
 
 test("runs upstream class cleanups once even if a class hook fails", async () => {
