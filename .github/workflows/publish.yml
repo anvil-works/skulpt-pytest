@@ -94,7 +94,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: anvil-works/skulpt
-          ref: 2f6f0b3b93c8d7e0ec70ed8fe352c5b53dd498c7
+          ref: d0fb68e134d217375d505ba53791f5efaa1d2d9a
           path: .scratch/skulpt
           persist-credentials: false
 

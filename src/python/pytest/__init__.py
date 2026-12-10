@@ -1,7 +1,7 @@
 """A deliberately bounded pytest API for Skulpt browser tests."""
 import re
 
-__version__ = '0.0.1-canary.3'
+__version__ = '0.0.1-canary.4'
 
 
 class Failed(BaseException):
