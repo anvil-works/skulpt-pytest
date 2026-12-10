@@ -27,7 +27,7 @@ def _collect_frames(tb):
         frame = cur.tb_frame
         code = frame.f_code
         filename = code.co_filename
-        if not filename.startswith('src/lib/pytest/'):
+        if not filename.startswith(('src/lib/pytest/', 'src/lib/unittest/')):
             frames.append((
                 filename,
                 code.co_name,
