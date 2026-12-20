@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: read
+  id-token: none
 
 concurrency:
   group: npm-publish-${{ github.ref }}
@@ -24,6 +25,7 @@ jobs:
       package_name: ${{ steps.meta.outputs.package_name }}
       version: ${{ steps.meta.outputs.version }}
       dist_tag: ${{ steps.meta.outputs.dist_tag }}
+      artifact_id: ${{ steps.upload.outputs.artifact-id }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -124,7 +126,8 @@ jobs:
       - name: Pack tarball
         run: pnpm pack --pack-destination "$RUNNER_TEMP/pkg"
 
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+      - id: upload
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: npm-package
           path: ${{ runner.temp }}/pkg/*.tgz
@@ -156,8 +159,9 @@ jobs:
 
       - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with:
-          name: npm-package
+          artifact-ids: ${{ needs.build.outputs.artifact_id }}
           path: ${{ runner.temp }}/pkg
+          digest-mismatch: error
 
       - name: Publish tarball via OIDC
         env:
@@ -173,6 +177,13 @@ jobs:
           tarballs=("$RUNNER_TEMP"/pkg/*.tgz)
           if [[ "${#tarballs[@]}" -ne 1 ]]; then
             echo "Expected exactly 1 tarball, found ${#tarballs[@]}." >&2
+            exit 1
+          fi
+          pkg_json=$(tar -xzOf "${tarballs[0]}" package/package.json)
+          tarball_name=$(node -e 'console.log(JSON.parse(process.argv[1]).name)' "$pkg_json")
+          tarball_version=$(node -e 'console.log(JSON.parse(process.argv[1]).version)' "$pkg_json")
+          if [[ "$tarball_name" != "$PACKAGE_NAME" || "$tarball_version" != "$VERSION" ]]; then
+            echo "Tarball holds ${tarball_name}@${tarball_version}, expected ${PACKAGE_NAME}@${VERSION}." >&2
             exit 1
           fi
           npm publish "${tarballs[0]}" --access public --tag "$DIST_TAG" --registry https://registry.npmjs.org
