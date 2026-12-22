@@ -15,6 +15,7 @@ jobs:
           node-version: '22'
       - uses: pnpm/action-setup@v4
       - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
       - uses: actions/checkout@v4
         with:
           repository: anvil-works/skulpt

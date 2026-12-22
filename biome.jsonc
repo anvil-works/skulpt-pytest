@@ -1,0 +1,86 @@
+{
+    "$schema": "https://biomejs.dev/schemas/2.6.11/schema.json",
+    "vcs": {
+        "enabled": true,
+        "clientKind": "git",
+        "useIgnoreFile": true,
+        "defaultBranch": "main"
+    },
+    "files": {
+        "includes": [
+            "src/**/*.ts",
+            "src/**/*.js",
+            "src/**/*.mjs",
+            "tests/**/*.ts",
+            "tests/**/*.js",
+            "tests/**/*.mjs",
+            "scripts/**/*.ts",
+            "scripts/**/*.js",
+            "scripts/**/*.mjs",
+            "demo/**/*.ts",
+            "demo/**/*.js",
+            "demo/**/*.css",
+            "*.config.ts",
+            "*.config.js",
+            "*.config.mjs",
+            "!dist",
+            "!dist-demo",
+            "!.scratch",
+            "!src/python",
+            "!tests/upstream"
+        ],
+        "ignoreUnknown": true
+    },
+    "formatter": {
+        "enabled": true,
+        "indentStyle": "space",
+        "indentWidth": 4,
+        "lineWidth": 120,
+        "lineEnding": "lf"
+    },
+    "linter": {
+        "enabled": true,
+        "rules": {
+            "preset": "recommended",
+            "complexity": {
+                // Arrow functions lack [[Construct]] and .prototype, so autofixing `function () {}` breaks
+                // Skulpt `buildNativeClass` constructors and constructible `Proxy` targets.
+                "useArrowFunction": "off"
+            },
+            "correctness": {
+                "noUnusedImports": {
+                    "level": "warn",
+                    "fix": "safe"
+                }
+            },
+            "suspicious": {
+                "noDuplicateTestHooks": "error",
+                "noFocusedTests": "error"
+            }
+        }
+    },
+    "assist": {
+        "enabled": true,
+        "actions": {
+            "source": {
+                "organizeImports": {
+                    "level": "on",
+                    "options": {
+                        "identifierOrder": "lexicographic"
+                    }
+                }
+            }
+        }
+    },
+    "javascript": {
+        "formatter": {
+            "quoteStyle": "double",
+            "jsxQuoteStyle": "double",
+            "trailingCommas": "es5",
+            "semicolons": "always",
+            "arrowParentheses": "always",
+            "bracketSameLine": true
+        },
+        "globals": ["Sk"]
+    }
+}

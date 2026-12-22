@@ -129,12 +129,14 @@ pnpm exec playwright install chromium
 export SKULPT_DIST=/absolute/path/to/skulpt/dist
 pnpm test
 pnpm check
+pnpm lint
 pnpm build
 pnpm test:package
 pnpm dev
 ```
 
-Without `SKULPT_DIST`, development looks in `../skulpt/dist`. CI builds the pinned
+Formatting and linting use Biome (`pnpm lint`, `pnpm lint:fix`). Without
+`SKULPT_DIST`, development looks in `../skulpt/dist`. CI builds the pinned
 Skulpt commit. Library builds use Rslib, the browser harness uses Rsbuild, and
 Node/browser tests use Rstest. The harness intentionally includes a failed test
 so its traceback and fixture cleanup are visible.
