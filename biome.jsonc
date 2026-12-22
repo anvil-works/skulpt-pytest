@@ -19,15 +19,10 @@
             "scripts/**/*.mjs",
             "demo/**/*.ts",
             "demo/**/*.js",
-            "demo/**/*.css",
             "*.config.ts",
             "*.config.js",
             "*.config.mjs",
-            "!dist",
-            "!dist-demo",
-            "!.scratch",
-            "!src/python",
-            "!tests/upstream"
+            "biome.jsonc"
         ],
         "ignoreUnknown": true
     },
@@ -43,8 +38,7 @@
         "rules": {
             "preset": "recommended",
             "complexity": {
-                // Arrow functions lack [[Construct]] and .prototype, so autofixing `function () {}` breaks
-                // Skulpt `buildNativeClass` constructors and constructible `Proxy` targets.
+                // Keep house parity with anvil/biome.jsonc and preserve function expressions such as `$builtinmodule`.
                 "useArrowFunction": "off"
             },
             "correctness": {
@@ -75,7 +69,6 @@
     "javascript": {
         "formatter": {
             "quoteStyle": "double",
-            "jsxQuoteStyle": "double",
             "trailingCommas": "es5",
             "semicolons": "always",
             "arrowParentheses": "always",
