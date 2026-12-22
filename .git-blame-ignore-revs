@@ -1,0 +1,6 @@
+# Bulk formatting / mechanical cleanup commits ignored by `git blame`
+# GitHub automatically respects this file; locally run:
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# Chore: format codebase with Biome
+0bcb151232193d9fd992ef79516358fb746f4495

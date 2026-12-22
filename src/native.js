@@ -1,11 +1,14 @@
 // Native boundary: the host provides source and consumes structured progress.
+// biome-ignore lint/correctness/noUnusedVariables: Skulpt evaluates this script and reads $builtinmodule.
 var $builtinmodule = function () {
     const mod = {};
     Sk.abstr.setUpModuleMethods("_skulpt_pytest", mod, {
         files: {
             $meth() {
-                const entries = Object.entries(Sk.pytest.files).flatMap(([path, source]) =>
-                    [new Sk.builtin.str(path), new Sk.builtin.str(source)]);
+                const entries = Object.entries(Sk.pytest.files).flatMap(([path, source]) => [
+                    new Sk.builtin.str(path),
+                    new Sk.builtin.str(source),
+                ]);
                 return new Sk.builtin.dict(entries);
             },
             $flags: { NoArgs: true },
@@ -13,7 +16,7 @@ var $builtinmodule = function () {
         },
         targets: {
             $meth() {
-                return new Sk.builtin.list((Sk.pytest.targets || []).map(path => new Sk.builtin.str(path)));
+                return new Sk.builtin.list((Sk.pytest.targets || []).map((path) => new Sk.builtin.str(path)));
             },
             $flags: { NoArgs: true },
             $textsig: "($module, /)",
